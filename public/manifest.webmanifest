@@ -1,0 +1,12 @@
+{
+  "name": "Moto Rush",
+  "short_name": "Moto Rush",
+  "description": "Physics motocross across 12 wild worlds.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1120",
+  "theme_color": "#0d1120",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
