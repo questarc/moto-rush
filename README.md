@@ -2,7 +2,7 @@
 
 A physics-based motocross game built with **Angular** and the HTML5 Canvas. Ride, flip and jump through **12 handcrafted worlds**, from sunny meadows to the moon and an erupting volcano.
 
-**▶ Play it on GitHub Pages:** `https://<your-user>.github.io/moto-rush/`
+**▶ Play it on GitHub Pages:** https://questarc.github.io/moto-rush/
 
 ## Features
 
@@ -63,9 +63,9 @@ On every push to `main`, `.github/workflows/deploy.yml`:
 
 1. runs the playtest,
 2. builds with a relative base href, so the game works under any repository name, and
-3. publishes the build to the `gh-pages` branch.
+3. deploys it to GitHub Pages with `actions/deploy-pages`.
 
-In **Settings → Pages**, the source should be **Deploy from a branch → `gh-pages` / root**.
+In **Settings → Pages**, the source must be set to **GitHub Actions**.
 
 ## License
 
