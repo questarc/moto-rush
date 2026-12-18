@@ -14,6 +14,7 @@ import { bikeStatsFor } from '../game/world';
       <canvas #bg class="bg-canvas" aria-hidden="true"></canvas>
       <div class="menu-shade"></div>
       <header class="topbar">
+        <a class="chip chip-btn chip-home" href="https://questarc.github.io/" aria-label="Back to QuestArc Arcade, all games">◂ All games</a>
         <button class="chip chip-btn" (click)="share()" aria-label="Share Moto Rush">📣 Share</button>
         <div class="chip" title="Coins">🪙 {{ progress.coins() }}</div>
         <div class="chip" title="Stars">★ {{ progress.totalStars() }} / {{ progress.maxStars }}</div>

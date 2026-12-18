@@ -89,6 +89,7 @@ interface Toast {
               <button class="btn" (click)="restart()">↻ Restart level</button>
               <button class="btn" (click)="toggleFullscreen()">⛶ Fullscreen</button>
               <button class="btn btn-ghost" (click)="quit()">Exit to levels</button>
+              <a class="btn btn-ghost" href="https://questarc.github.io/">◂ All games</a>
             </div>
           </div>
         </div>
