@@ -160,6 +160,43 @@ kbd {
   white-space: nowrap;
 }
 
+.chip-btn {
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+}
+
+.copied-toast {
+  position: absolute;
+  top: 4.2rem;
+  right: 1rem;
+  z-index: 3;
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: var(--good);
+  color: #04210f;
+  font-weight: 800;
+  animation: fade-up 0.25s ease both;
+}
+
+.btn-share {
+  background: linear-gradient(180deg, #4c8dff, #1e6fe0);
+  border-color: #79a8ff;
+  color: #fff;
+
+  &:hover {
+    background: linear-gradient(180deg, #6a9fff, #2f7cf0);
+  }
+}
+
 .chip-gold {
   color: var(--gold);
 }
@@ -949,6 +986,7 @@ kbd {
 
 .toasts {
   position: absolute;
+  z-index: 6;
   top: 22%;
   left: 50%;
   transform: translateX(-50%);
@@ -982,6 +1020,10 @@ kbd {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+.toast-warn b {
+  color: var(--bad);
 }
 
 .toast-info b {

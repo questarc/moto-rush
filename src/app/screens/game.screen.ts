@@ -1,5 +1,7 @@
 import { Component, ElementRef, isDevMode, OnDestroy, afterRenderEffect, computed, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { AnalyticsService } from '../core/analytics.service';
 import { AudioService } from '../core/audio.service';
+import { ShareService } from '../core/share.service';
 import { NavService } from '../core/nav.service';
 import { ProgressService } from '../core/progress.service';
 import { EnginePhase, GameEngine } from '../game/engine';
@@ -131,6 +133,7 @@ interface Toast {
               } @else {
                 <p class="muted">You conquered every world. Legend! 🏆</p>
               }
+              <button class="btn btn-share" (click)="shareResult(r)">📣 Challenge friends</button>
               <button class="btn" (click)="restart()">↻ Ride again</button>
               <button class="btn" (click)="garage()">🔧 Garage</button>
               <button class="btn btn-ghost" (click)="quit()">Levels</button>
@@ -156,6 +159,8 @@ export class GameScreen implements OnDestroy {
   private readonly progress = inject(ProgressService);
   private readonly nav = inject(NavService);
   private readonly audio = inject(AudioService);
+  private readonly analytics = inject(AnalyticsService);
+  private readonly sharer = inject(ShareService);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
 
   protected readonly level = computed(() => LEVELS.find((l) => l.id === this.levelId()) ?? LEVELS[0]);
@@ -201,24 +206,36 @@ export class GameScreen implements OnDestroy {
     this.paused.set(false);
     this.toasts.set([]);
     this.hasCheckpoint.set(false);
-    const autopilot = isDevMode() && new URLSearchParams(location.search).has('autopilot');
+    // Dev-only QA/capture switches, e.g. ?autopilot&stunts&capture&zoom=1.8
+    const q = new URLSearchParams(location.search);
+    const dev = isDevMode();
+    const zoom = Number(q.get('zoom'));
     this.engine = new GameEngine(this.canvas().nativeElement, level, bikeStatsFor(this.progress.upgrades()), this.audio, {
       hud: (h) => this.hud.set(h),
       phase: (p) => this.onPhase(p),
       countdown: (n) => this.countdown.set(n),
       event: (e) => this.onEvent(e),
       pauseRequest: () => this.togglePause(),
-    }, false, autopilot);
+    }, {
+      autoRide: dev && q.has('autopilot'),
+      stunts: dev && q.has('stunts'),
+      capture: dev && q.has('capture'),
+      zoom: dev && zoom > 0 ? zoom : undefined,
+    });
     const t = this.engine.world.terrain;
     this.checkpointMarks.set(t.checkpoints.map((c) => (c.x - t.startX) / (t.finishX - t.startX)));
     this.engine.start();
+    this.analytics.track('level_start', { level: level.id });
   }
 
   private onPhase(p: EnginePhase) {
     this.phase.set(p);
     const w = this.engine?.world;
     if (!w) return;
-    if (p === 'crashed') this.progress.noteCrash();
+    if (p === 'crashed') {
+      this.progress.noteCrash();
+      this.analytics.track('crash', { level: this.level().id, reason: this.crashReason() });
+    }
     if (p === 'finished' && !this.result()) {
       this.result.set(
         this.progress.completeRun({
@@ -230,6 +247,8 @@ export class GameScreen implements OnDestroy {
           crashes: w.crashes,
         }),
       );
+      const r = this.result()!;
+      this.analytics.track('level_complete', { level: r.levelId, time: Math.round(r.time * 100) / 100, stars: r.stars, flips: r.flips, crashes: r.crashes });
     }
   }
 
@@ -322,6 +341,15 @@ export class GameScreen implements OnDestroy {
       const t = this.engine.world.terrain;
       this.checkpointMarks.set(t.checkpoints.map((c) => (c.x - t.startX) / (t.finishX - t.startX)));
     }
+  }
+
+  protected async shareResult(r: RunResult) {
+    const stars = '⭐'.repeat(r.stars);
+    const flips = r.flips > 0 ? ` and landed ${r.flips} flip${r.flips > 1 ? 's' : ''}` : '';
+    const text = `I beat ${this.level().name} in Moto Rush in ${formatTime(r.time)} ${stars}${flips}! Can you beat my time? 🏍️`;
+    const outcome = await this.sharer.share(text, 'result');
+    if (outcome === 'copied') this.toast({ text: 'Link copied!', sub: 'Paste it anywhere', kind: 'info' });
+    else if (outcome === 'failed') this.toast({ text: 'Could not share', kind: 'warn' });
   }
 
   protected next() {

@@ -17,6 +17,19 @@ export interface EngineHooks {
 }
 
 const H = 1 / 240;
+
+export interface EngineOptions {
+  /** Menu background: AI rides, no input, no audio. */
+  demo?: boolean;
+  /** Dev/QA only: the AI rides the player's bike. */
+  autoRide?: boolean;
+  /** Dev only: the AI attempts backflips on big jumps (for trailers). */
+  stunts?: boolean;
+  /** Dev only: no animation loop; frames are advanced via window.__moto.advance(dt). */
+  capture?: boolean;
+  /** Dev only: override the camera zoom. */
+  zoom?: number;
+}
 const KEYMAP: Record<string, keyof InputState> = {
   ArrowUp: 'throttle',
   KeyW: 'throttle',
@@ -56,26 +69,40 @@ export class GameEngine {
     private readonly stats: BikeStats,
     private readonly audio: AudioService | null,
     private readonly hooks: EngineHooks,
-    private readonly demo = false,
-    /** Dev/QA only: let the AI ride the player's bike. */
-    private readonly autoRide = false,
+    private readonly opts: EngineOptions = {},
   ) {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas 2D not supported');
     this.ctx = ctx;
     this.renderer = new Renderer(ctx, level);
+    this.renderer.zoomOverride = opts.zoom ?? null;
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(canvas);
     this.resize();
     this.newWorld();
-    if (!demo) {
+    if (!opts.demo) {
       window.addEventListener('keydown', this.onKeyDown);
       window.addEventListener('keyup', this.onKeyUp);
       window.addEventListener('blur', this.onBlur);
     }
   }
 
+  private get demo(): boolean {
+    return !!this.opts.demo;
+  }
+
   start() {
+    if (this.opts.capture) {
+      (window as unknown as { __moto: unknown }).__moto = {
+        advance: (dt: number) => {
+          this.update(dt);
+          this.renderer.draw(this.world, this.particles, this.clock);
+        },
+        world: () => this.world,
+      };
+      this.renderer.draw(this.world, this.particles, this.clock);
+      return;
+    }
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     if (!this.demo) this.audio?.startEngine();
@@ -117,6 +144,7 @@ export class GameEngine {
     this.world = new World(this.level, terrain, this.stats);
     this.particles.clear();
     this.renderer = new Renderer(this.ctx, this.level);
+    this.renderer.zoomOverride = this.opts.zoom ?? null;
     this.resize();
     this.renderer.follow(this.world, 0, true);
     this.acc = 0;
@@ -192,8 +220,8 @@ export class GameEngine {
     this.clock += dt;
     const world = this.world;
 
-    if (this.demo || this.autoRide) {
-      autopilot(world, this.input, this.demo ? 0.6 : 1);
+    if (this.demo || this.opts.autoRide) {
+      autopilot(world, this.input, this.demo ? 0.6 : 1, !!this.opts.stunts);
     } else {
       this.input.throttle = this.keys.throttle || this.touch.throttle;
       this.input.brake = this.keys.brake || this.touch.brake;

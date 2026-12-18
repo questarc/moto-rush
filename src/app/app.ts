@@ -1,4 +1,5 @@
 import { Component, effect, inject } from '@angular/core';
+import { AnalyticsService } from './core/analytics.service';
 import { AudioService } from './core/audio.service';
 import { NavService } from './core/nav.service';
 import { ProgressService } from './core/progress.service';
@@ -34,6 +35,7 @@ export class App {
   private readonly progress = inject(ProgressService);
 
   constructor() {
+    inject(AnalyticsService).init();
     effect(() => {
       const s = this.progress.settings();
       this.audio.configure(s.sfx, s.music);

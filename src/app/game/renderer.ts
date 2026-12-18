@@ -41,6 +41,7 @@ export class Renderer {
   h = 1;
   dpr = 1;
   readonly cam: Camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+  zoomOverride: number | null = null;
   private weather: { x: number; y: number; s: number; v: number }[] = [];
   private readonly level: LevelDef;
   private readonly theme: Theme;
@@ -63,6 +64,7 @@ export class Renderer {
   }
 
   get baseZoom(): number {
+    if (this.zoomOverride) return this.zoomOverride;
     return Math.max(0.6, Math.min(1.5, Math.min(this.w / 980, this.h / 580)));
   }
 

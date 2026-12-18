@@ -1,4 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, inject, viewChild } from '@angular/core';
+import { AnalyticsService } from '../core/analytics.service';
 import { AudioService } from '../core/audio.service';
 import { NavService } from '../core/nav.service';
 import { MAX_UPGRADE, ProgressService, UPGRADE_INFO } from '../core/progress.service';
@@ -61,6 +62,7 @@ export class GarageScreen {
   protected readonly progress = inject(ProgressService);
   private readonly nav = inject(NavService);
   private readonly audio = inject(AudioService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('preview');
   protected readonly info = UPGRADE_INFO;
   protected readonly keys: UpgradeKey[] = ['engine', 'tires', 'suspension', 'fuel'];
@@ -89,7 +91,10 @@ export class GarageScreen {
   }
 
   protected buy(k: UpgradeKey) {
-    if (this.progress.buyUpgrade(k)) this.audio.play('buy');
+    if (this.progress.buyUpgrade(k)) {
+      this.audio.play('buy');
+      this.analytics.track('upgrade_purchase', { upgrade: k, level: this.progress.upgrades()[k] });
+    }
     else this.audio.play('error');
   }
 
