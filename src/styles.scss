@@ -1009,6 +1009,7 @@ kbd {
   font-weight: 900;
   font-style: italic;
   animation: toast 1.8s ease both;
+  white-space: nowrap;
 
   span {
     color: var(--gold);

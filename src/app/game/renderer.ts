@@ -74,7 +74,9 @@ export class Renderer {
     const c = b.com();
     const speed = Math.hypot(c.vx, c.vy);
     const targetZoom = this.baseZoom * (1 - Math.min(0.22, speed / 4200));
-    const tx = c.x + Math.max(-120, Math.min(260, c.vx * 0.32));
+    // look ahead in the direction of travel, but never push the bike off narrow screens
+    const ahead = Math.min(260, (this.w / this.cam.zoom) * 0.28);
+    const tx = c.x + Math.max(-ahead * 0.5, Math.min(ahead, c.vx * 0.32));
     const ty = c.y - 40 + Math.max(-80, Math.min(120, c.vy * 0.12));
     const k = snap ? 1 : 1 - Math.exp(-dt * 5);
     this.cam.x += (tx - this.cam.x) * k;
